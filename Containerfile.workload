@@ -1,0 +1,18 @@
+# Experiment workload: CPU-bound test backend, open-loop load generator, the
+# node tools used for tc netem delay injection, and nft for the backends'
+# per-zone byte counters.
+FROM --platform=$BUILDPLATFORM golang:1.26 AS build
+ARG TARGETOS TARGETARCH
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY cmd/testbackend ./cmd/testbackend
+COPY cmd/loadgen ./cmd/loadgen
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -o /out/ ./cmd/testbackend ./cmd/loadgen
+
+FROM alpine:3.22
+RUN apk add --no-cache iproute2 nftables tcpdump
+COPY --from=build /out/ /usr/local/bin/
+CMD ["testbackend"]

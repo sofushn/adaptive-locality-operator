@@ -1,0 +1,16 @@
+# Cross-compile on the build platform; the final VMs are amd64.
+FROM --platform=$BUILDPLATFORM golang:1.26 AS build
+ARG TARGETOS TARGETARCH
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY cmd/latency-probe ./cmd/latency-probe
+COPY internal/nodelatency ./internal/nodelatency
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /latency-probe ./cmd/latency-probe
+
+FROM scratch
+USER 65532:65532
+COPY --from=build /latency-probe /latency-probe
+ENTRYPOINT ["/latency-probe"]

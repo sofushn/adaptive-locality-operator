@@ -1,0 +1,157 @@
+{
+  "apiVersion": "apiextensions.k8s.io/v1",
+  "kind": "CustomResourceDefinition",
+  "metadata": {
+    "name": "adaptivelocalityconfigs.adaptive-locality-operator.io"
+  },
+  "spec": {
+    "group": "adaptive-locality-operator.io",
+    "scope": "Cluster",
+    "names": {
+      "kind": "AdaptiveLocalityConfig",
+      "plural": "adaptivelocalityconfigs",
+      "singular": "adaptivelocalityconfig",
+      "shortNames": [
+        "alc"
+      ]
+    },
+    "versions": [
+      {
+        "name": "v1alpha1",
+        "served": true,
+        "storage": true,
+        "schema": {
+          "openAPIV3Schema": {
+            "type": "object",
+            "properties": {
+              "apiVersion": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "metadata": {
+                "type": "object"
+              },
+              "spec": {
+                "type": "object",
+                "properties": {
+                  "scoring": {
+                    "type": "object",
+                    "properties": {
+                      "rttWeight": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "cpuUtilizationWeight": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "remoteZonePenaltyMillis": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  "observations": {
+                    "type": "object",
+                    "properties": {
+                      "maxAge": {
+                        "type": "string",
+                        "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "duration(self) > duration('0s')",
+                            "message": "Must be positive"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "switching": {
+                    "type": "object",
+                    "properties": {
+                      "minimumImprovementMillis": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "cooldown": {
+                        "type": "string",
+                        "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "duration(self) >= duration('0s')",
+                            "message": "Must be nonnegative"
+                          }
+                        ]
+                      },
+                      "localReturnStabilization": {
+                        "type": "string",
+                        "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "duration(self) >= duration('0s')",
+                            "message": "Must be nonnegative"
+                          }
+                        ],
+                        "description": "Local must remain preferred by more than the switch margin at every successful evaluation throughout this window before ordinary contraction. Default 90s; zero disables. Safety transitions bypass this window."
+                      },
+                      "accountMovedLoad": {
+                        "type": "boolean",
+                        "description": "Score candidates as if the traffic already sent to the current remote zone were placed on them: local at CPU / local share, other remote zones with the moved CPU added. Built-in true."
+                      }
+                    }
+                  },
+                  "capacity": {
+                    "type": "object",
+                    "properties": {
+                      "destinationCPUUtilizationLimit": {
+                        "type": "number",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 1,
+                        "description": "Remote zones at or above this aggregate CPU ratio are excluded from scored selection. Omission inherits defaults; built-in value is 0.85. Availability fallback may include overloaded zones."
+                      },
+                      "destinationCPURecoveryLimit": {
+                        "type": "number",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 1,
+                        "description": "A blocked remote zone must fall strictly below this CPU ratio to recover. Omitted: min(0.75, resolved utilization limit). Equal limits disable recovery hysteresis."
+                      },
+                      "localExpansionLimit": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "A source zone that is not expanded stays local while its own aggregate CPU ratio is below this value; while expanded, it takes its traffic back only if the projected local ratio is below it. Built-in 0.75; 0 disables."
+                      },
+                      "spreadOnLocalLoss": {
+                        "type": "boolean",
+                        "description": "When a source zone has no healthy local endpoint, give its traffic to every healthy endpoint (availability fallback) instead of one scored remote zone. Built-in true."
+                      }
+                    },
+                    "x-kubernetes-validations": [
+                      {
+                        "rule": "!has(self.destinationCPURecoveryLimit) || !has(self.destinationCPUUtilizationLimit) || self.destinationCPURecoveryLimit <= self.destinationCPUUtilizationLimit",
+                        "message": "Recovery limit must not exceed utilization limit; inherited values are also checked by the controller."
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "spec"
+            ],
+            "x-kubernetes-validations": [
+              {
+                "rule": "self.metadata.name == 'default'",
+                "message": "The cluster configuration must be named default"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

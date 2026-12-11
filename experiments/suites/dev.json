@@ -1,0 +1,653 @@
+{
+  "name": "dev",
+  "description": "Harness development loop: every scenario of the comparison part in campaign.json (same loads and events, short phases), default routing only, one run each (about 25 minutes). Checks that the harness, analysis, and hypothesis evaluators run end to end; not for analysis. tests/test_harness.py keeps the scenarios in step with campaign.json.",
+  "repetitions": 1,
+  "rotate_busy_zone": true,
+  "seed": 20260929,
+  "configurations": [
+    "default"
+  ],
+  "connection_modes": {
+    "bounded": {
+      "keep_alive": true,
+      "max_connection_age_ms": 5000,
+      "note": "server closes connections older than 5 s, like gRPC MAX_CONNECTION_AGE"
+    }
+  },
+  "timeout_ms": 2000,
+  "max_in_flight": 4000,
+  "settle_seconds": 5,
+  "lead_seconds": 10,
+  "objectives": {
+    "latency_limit_ms": 100,
+    "latency_percentile": 95,
+    "success": 0.99,
+    "window_seconds": 10,
+    "recovery_windows": 3,
+    "note": "Fixed before running. Every active source zone must meet both objectives; recovery = this many consecutive passing windows."
+  },
+  "scenarios": {
+    "balanced": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "steady",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "transition": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "delay": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "delayed",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "delayed",
+          "action": "delay",
+          "between": [
+            "busy",
+            "other1"
+          ],
+          "extra_rtt_ms": 40
+        },
+        {
+          "at": "after",
+          "action": "clear_delay"
+        }
+      ]
+    },
+    "delay-steps": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "rtt-4",
+          "seconds": 30,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "rtt-8",
+          "seconds": 30,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "rtt-16",
+          "seconds": 30,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "rtt-4",
+          "action": "delay",
+          "between": [
+            "busy",
+            "other1"
+          ],
+          "extra_rtt_ms": 4
+        },
+        {
+          "at": "rtt-8",
+          "action": "delay",
+          "between": [
+            "busy",
+            "other1"
+          ],
+          "extra_rtt_ms": 8
+        },
+        {
+          "at": "rtt-16",
+          "action": "delay",
+          "between": [
+            "busy",
+            "other1"
+          ],
+          "extra_rtt_ms": 16
+        },
+        {
+          "at": "after",
+          "action": "clear_delay"
+        }
+      ]
+    },
+    "failure": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "outage",
+          "seconds": 30,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "restored",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "outage",
+          "action": "scale",
+          "role": "busy",
+          "replicas": 0
+        },
+        {
+          "at": "restored",
+          "action": "scale",
+          "role": "busy",
+          "replicas": 1
+        }
+      ]
+    },
+    "crash": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "outage",
+          "seconds": 30,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "restored",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "outage",
+          "action": "crash",
+          "role": "busy"
+        },
+        {
+          "at": "restored",
+          "action": "replace",
+          "role": "busy"
+        }
+      ]
+    },
+    "zone-failure": {
+      "note": "The zone the busy zone expands into (other1, the tie-break choice and idle) fails while the busy zone is at 120 %: every node of other1 freezes (it stops answering), then resumes. other1 has no load of its own, since its caller would fail with it.",
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other1": 0,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "zone-down",
+          "seconds": 70,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "zone-up",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0,
+            "other": 0.15
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "zone-down",
+          "action": "stop_nodes",
+          "role": "other1"
+        },
+        {
+          "at": "zone-up",
+          "action": "start_nodes",
+          "role": "other1"
+        }
+      ]
+    },
+    "uneven": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.25,
+            "other": 0.25
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.25,
+            "other": 0.25
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 0.6,
+            "other": 0.075
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.25,
+            "other": 0.25
+          }
+        }
+      ]
+    },
+    "ramp": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.45,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-60",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.6,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-75",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.75,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-90",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.9,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-105",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 1.05,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-120",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 30,
+          "measure": true,
+          "load": {
+            "busy": 0.45,
+            "other": 0.15
+          }
+        }
+      ]
+    },
+    "moving": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "hot-busy",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "hot-other1",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "other1": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "hot-other2",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "other2": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "remote-loaded": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 10,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "loaded",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0.8,
+            "other2": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 20,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "capacity": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 30,
+          "measure": false,
+          "load": {
+            "busy": 0.35,
+            "other": 0.35
+          }
+        },
+        {
+          "name": "moderate",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 0.35,
+            "other": 0.35
+          }
+        },
+        {
+          "name": "high",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 0.6,
+            "other": 0.6
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "warmup",
+          "action": "capacity",
+          "role": "busy",
+          "work_factor": 2
+        }
+      ]
+    }
+  }
+}

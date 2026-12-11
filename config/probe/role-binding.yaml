@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: adaptive-locality-latency-probe
+  namespace: thesis-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: adaptive-locality-latency-probe
+subjects:
+  - kind: ServiceAccount
+    name: adaptive-locality-latency-probe
+    namespace: thesis-system

@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Go
+*.test
+*.out
+/bin/
+
+# Keys and cluster access
+tls.key
+tls.crt
+*.kubeconfig
+.env
+
+# Written by the harness: its state, downloaded tools and results
+.state/
+.tools/
+results/
+
+# Editors
+.idea/
+.vscode/
+*.swp

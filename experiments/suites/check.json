@@ -1,0 +1,68 @@
+{
+  "name": "check",
+  "description": "Does each configuration route as its mechanism predicts: one short run per configuration (balanced load, then the busy zone at 120 %), checked by analysis/check.py. About 30 minutes. Not for analysis.",
+  "repetitions": 1,
+  "rotate_busy_zone": true,
+  "seed": 20260929,
+  "configurations": [
+    "default",
+    "prefer-zone",
+    "auto",
+    "strict-local",
+    "adaptive",
+    "istio",
+    "istio-adaptive"
+  ],
+  "connection_modes": {
+    "bounded": {
+      "keep_alive": true,
+      "max_connection_age_ms": 5000,
+      "note": "server closes connections older than 5 s, like gRPC MAX_CONNECTION_AGE"
+    }
+  },
+  "timeout_ms": 2000,
+  "max_in_flight": 4000,
+  "settle_seconds": 10,
+  "lead_seconds": 15,
+  "objectives": {
+    "latency_limit_ms": 100,
+    "latency_percentile": 95,
+    "success": 0.99,
+    "window_seconds": 10,
+    "recovery_windows": 3,
+    "note": "Fixed before running. Every active source zone must meet both objectives; recovery = this many consecutive passing windows."
+  },
+  "scenarios": {
+    "transition": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 20,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 30,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        }
+      ]
+    }
+  }
+}

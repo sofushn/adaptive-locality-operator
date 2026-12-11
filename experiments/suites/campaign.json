@@ -1,0 +1,1035 @@
+{
+  "name": "campaign",
+  "description": "The thesis's suite. Its two parts are the blocks of matrix: the comparison part (120 runs per round) runs every configuration in every scenario, and the factor part (49) varies one factor at a time: the CPU signal period, the connection lifetime, Istio's ejection limit, and the load levels around the operator's limits. Every round runs both parts in one shuffled order with the overloaded zone rotated; the nine combinations in both parts run once, so a round has 160 runs. Only the combinations in matrix run. Loads are fractions of each zone's calibrated capacity.",
+  "repetitions": 12,
+  "rotate_busy_zone": true,
+  "seed": 20261206,
+  "configurations": [
+    "default",
+    "prefer-zone",
+    "auto",
+    "strict-local",
+    "adaptive",
+    "istio",
+    "istio-adaptive",
+    "adaptive-p30",
+    "adaptive-p60",
+    "istio-eject10",
+    "istio-eject34",
+    "istio-eject67"
+  ],
+  "connection_modes": {
+    "reuse": {
+      "keep_alive": true,
+      "max_connection_age_ms": 0,
+      "note": "long-lived keep-alive connections"
+    },
+    "bounded": {
+      "keep_alive": true,
+      "max_connection_age_ms": 5000,
+      "note": "server closes connections older than 5 s, like gRPC MAX_CONNECTION_AGE"
+    },
+    "age-1s": {
+      "keep_alive": true,
+      "max_connection_age_ms": 1000,
+      "note": "server closes connections older than 1 s"
+    },
+    "age-20s": {
+      "keep_alive": true,
+      "max_connection_age_ms": 20000,
+      "note": "server closes connections older than 20 s"
+    },
+    "age-60s": {
+      "keep_alive": true,
+      "max_connection_age_ms": 60000,
+      "note": "server closes connections older than 60 s"
+    }
+  },
+  "matrix": [
+    {
+      "part": "comparison",
+      "experiment": "per-connection balancing",
+      "scenarios": [
+        "balanced",
+        "transition",
+        "delay",
+        "delay-steps",
+        "failure",
+        "crash",
+        "zone-failure",
+        "uneven",
+        "ramp",
+        "moving",
+        "remote-loaded",
+        "capacity"
+      ],
+      "configurations": [
+        "prefer-zone",
+        "auto",
+        "adaptive"
+      ],
+      "modes": [
+        "reuse",
+        "bounded"
+      ],
+      "note": "prefer-zone, auto and adaptive run both connection modes."
+    },
+    {
+      "part": "comparison",
+      "experiment": "per-request balancing and no fallback",
+      "scenarios": [
+        "balanced",
+        "transition",
+        "delay",
+        "delay-steps",
+        "failure",
+        "crash",
+        "zone-failure",
+        "uneven",
+        "ramp",
+        "moving",
+        "remote-loaded",
+        "capacity"
+      ],
+      "configurations": [
+        "default",
+        "strict-local",
+        "istio",
+        "istio-adaptive"
+      ],
+      "modes": [
+        "bounded"
+      ],
+      "note": "Connection lifetime changes routing only for per-connection balancing with changing eligibility: prefer-zone and auto (fallback on backend loss) and adaptive run both modes; default, strict-local, and both Istio configurations (per-request balancing) run bounded only."
+    },
+    {
+      "part": "factor",
+      "experiment": "signal period",
+      "scenarios": [
+        "step",
+        "ramp"
+      ],
+      "configurations": [
+        "adaptive",
+        "adaptive-p30",
+        "adaptive-p60"
+      ],
+      "modes": [
+        "bounded",
+        "reuse"
+      ]
+    },
+    {
+      "part": "factor",
+      "experiment": "connection lifetime",
+      "scenarios": [
+        "step",
+        "failure"
+      ],
+      "configurations": [
+        "adaptive"
+      ],
+      "modes": [
+        "age-1s",
+        "bounded",
+        "age-20s",
+        "age-60s",
+        "reuse"
+      ]
+    },
+    {
+      "part": "factor",
+      "experiment": "Istio and connection reuse",
+      "scenarios": [
+        "step"
+      ],
+      "configurations": [
+        "istio",
+        "istio-adaptive"
+      ],
+      "modes": [
+        "bounded",
+        "reuse"
+      ]
+    },
+    {
+      "part": "factor",
+      "experiment": "Istio's ejection limit, and the native references",
+      "scenarios": [
+        "step"
+      ],
+      "configurations": [
+        "istio-eject10",
+        "istio-eject34",
+        "istio-eject67",
+        "default",
+        "prefer-zone"
+      ],
+      "modes": [
+        "bounded"
+      ]
+    },
+    {
+      "part": "factor",
+      "experiment": "zone failure",
+      "scenarios": [
+        "zone-failure"
+      ],
+      "configurations": [
+        "istio",
+        "adaptive"
+      ],
+      "modes": [
+        "bounded",
+        "reuse"
+      ]
+    },
+    {
+      "part": "factor",
+      "experiment": "zone failure: ejection limit and native references",
+      "scenarios": [
+        "zone-failure"
+      ],
+      "configurations": [
+        "istio-eject34",
+        "istio-eject67",
+        "default",
+        "prefer-zone"
+      ],
+      "modes": [
+        "bounded"
+      ]
+    },
+    {
+      "part": "factor",
+      "experiment": "re-tests",
+      "scenarios": [
+        "remote-loaded-65",
+        "capacity-45",
+        "capacity-25"
+      ],
+      "configurations": [
+        "adaptive"
+      ],
+      "modes": [
+        "bounded",
+        "reuse"
+      ]
+    },
+    {
+      "part": "factor",
+      "experiment": "re-tests: native references",
+      "scenarios": [
+        "remote-loaded-65",
+        "capacity-45",
+        "capacity-25"
+      ],
+      "configurations": [
+        "default",
+        "prefer-zone"
+      ],
+      "modes": [
+        "bounded"
+      ]
+    }
+  ],
+  "timeout_ms": 2000,
+  "max_in_flight": 4000,
+  "settle_seconds": 20,
+  "lead_seconds": 15,
+  "objectives": {
+    "latency_limit_ms": 100,
+    "latency_percentile": 95,
+    "success": 0.99,
+    "window_seconds": 10,
+    "recovery_windows": 3,
+    "note": "Fixed before running. Every active source zone must meet both objectives; recovery = this many consecutive passing windows."
+  },
+  "scenarios": {
+    "balanced": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "steady",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "transition": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 240,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "delay": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "delayed",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "delayed",
+          "action": "delay",
+          "between": [
+            "busy",
+            "other1"
+          ],
+          "extra_rtt_ms": 40
+        },
+        {
+          "at": "after",
+          "action": "clear_delay"
+        }
+      ]
+    },
+    "delay-steps": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "rtt-4",
+          "seconds": 120,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "rtt-8",
+          "seconds": 120,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "rtt-16",
+          "seconds": 120,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 1.0,
+            "other1": 0.1,
+            "other2": 0.25
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "rtt-4",
+          "action": "delay",
+          "between": [
+            "busy",
+            "other1"
+          ],
+          "extra_rtt_ms": 4
+        },
+        {
+          "at": "rtt-8",
+          "action": "delay",
+          "between": [
+            "busy",
+            "other1"
+          ],
+          "extra_rtt_ms": 8
+        },
+        {
+          "at": "rtt-16",
+          "action": "delay",
+          "between": [
+            "busy",
+            "other1"
+          ],
+          "extra_rtt_ms": 16
+        },
+        {
+          "at": "after",
+          "action": "clear_delay"
+        }
+      ]
+    },
+    "failure": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 60,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "outage",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "restored",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "outage",
+          "action": "scale",
+          "role": "busy",
+          "replicas": 0
+        },
+        {
+          "at": "restored",
+          "action": "scale",
+          "role": "busy",
+          "replicas": 1
+        }
+      ]
+    },
+    "crash": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 60,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "outage",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "restored",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "outage",
+          "action": "crash",
+          "role": "busy"
+        },
+        {
+          "at": "restored",
+          "action": "replace",
+          "role": "busy"
+        }
+      ]
+    },
+    "zone-failure": {
+      "note": "The zone the busy zone expands into (other1, the tie-break choice and idle) fails while the busy zone is at 120 %: every node of other1 freezes (it stops answering), then resumes. other1 has no load of its own, since its caller would fail with it.",
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other1": 0,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 120,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "zone-down",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "zone-up",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0,
+            "other": 0.15
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "zone-down",
+          "action": "stop_nodes",
+          "role": "other1"
+        },
+        {
+          "at": "zone-up",
+          "action": "start_nodes",
+          "role": "other1"
+        }
+      ]
+    },
+    "uneven": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.25,
+            "other": 0.25
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.25,
+            "other": 0.25
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.6,
+            "other": 0.075
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.25,
+            "other": 0.25
+          }
+        }
+      ]
+    },
+    "ramp": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.45,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-60",
+          "seconds": 60,
+          "measure": true,
+          "load": {
+            "busy": 0.6,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-75",
+          "seconds": 60,
+          "measure": true,
+          "load": {
+            "busy": 0.75,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-90",
+          "seconds": 60,
+          "measure": true,
+          "load": {
+            "busy": 0.9,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-105",
+          "seconds": 60,
+          "measure": true,
+          "load": {
+            "busy": 1.05,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "ramp-120",
+          "seconds": 60,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 120,
+          "measure": true,
+          "load": {
+            "busy": 0.45,
+            "other": 0.15
+          }
+        }
+      ]
+    },
+    "moving": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 60,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "hot-busy",
+          "seconds": 120,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "hot-other1",
+          "seconds": 120,
+          "measure": true,
+          "load": {
+            "other1": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "hot-other2",
+          "seconds": 120,
+          "measure": true,
+          "load": {
+            "other2": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "remote-loaded": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "loaded",
+          "seconds": 240,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0.8,
+            "other2": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "capacity": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 90,
+          "measure": false,
+          "load": {
+            "busy": 0.35,
+            "other": 0.35
+          }
+        },
+        {
+          "name": "moderate",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.35,
+            "other": 0.35
+          }
+        },
+        {
+          "name": "high",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.6,
+            "other": 0.6
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "warmup",
+          "action": "capacity",
+          "role": "busy",
+          "work_factor": 2
+        }
+      ]
+    },
+    "step": {
+      "note": "The transition scenario with the uneven and after phases at 300 s: room for the operator at a 60 s signal period, for Istio's ejection cycle, and for the return to locality.",
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 300,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 300,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "remote-loaded-65": {
+      "note": "The remote-loaded scenario with the loaded zone at 0.65, below the operator's own expansion limit (0.75), so it does not start to overflow itself.",
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 60,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "loaded",
+          "seconds": 240,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other1": 0.65,
+            "other2": 0.15
+          }
+        },
+        {
+          "name": "after",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        }
+      ]
+    },
+    "capacity-45": {
+      "note": "The busy zone's backend costs twice the CPU per request (half capacity). At load 0.6 it needs about 1.2 of its CPU; moving half its calls adds about 0.3 to a remote zone at 0.45. The operator's projection counts the moved calls at the busy zone's cost (about 0.5).",
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 90,
+          "measure": false,
+          "load": {
+            "busy": 0.3,
+            "other": 0.45
+          }
+        },
+        {
+          "name": "moderate",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.3,
+            "other": 0.45
+          }
+        },
+        {
+          "name": "high",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.6,
+            "other": 0.45
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "warmup",
+          "action": "capacity",
+          "role": "busy",
+          "work_factor": 2
+        }
+      ]
+    },
+    "capacity-25": {
+      "note": "The busy zone's backend costs twice the CPU per request (half capacity). At load 0.6 it needs about 1.2 of its CPU; moving half its calls adds about 0.3 to a remote zone at 0.25. The operator's projection counts the moved calls at the busy zone's cost (about 0.5).",
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 90,
+          "measure": false,
+          "load": {
+            "busy": 0.3,
+            "other": 0.25
+          }
+        },
+        {
+          "name": "moderate",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.3,
+            "other": 0.25
+          }
+        },
+        {
+          "name": "high",
+          "seconds": 150,
+          "measure": true,
+          "load": {
+            "busy": 0.6,
+            "other": 0.25
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": "warmup",
+          "action": "capacity",
+          "role": "busy",
+          "work_factor": 2
+        }
+      ]
+    }
+  }
+}

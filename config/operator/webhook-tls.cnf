@@ -1,0 +1,18 @@
+# Local, self-signed serving certificate; not a production certificate setup.
+[req]
+prompt = no
+distinguished_name = subject
+x509_extensions = extensions
+
+[subject]
+CN = adaptive-locality-operator.thesis-system.svc
+
+[extensions]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,digitalSignature,keyEncipherment,keyCertSign
+extendedKeyUsage = serverAuth
+subjectAltName = @names
+
+[names]
+DNS.1 = adaptive-locality-operator.thesis-system.svc
+DNS.2 = adaptive-locality-operator.thesis-system.svc.cluster.local

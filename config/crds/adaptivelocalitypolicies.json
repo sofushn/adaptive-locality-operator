@@ -1,0 +1,451 @@
+{
+  "apiVersion": "apiextensions.k8s.io/v1",
+  "kind": "CustomResourceDefinition",
+  "metadata": {
+    "name": "adaptivelocalitypolicies.adaptive-locality-operator.io"
+  },
+  "spec": {
+    "group": "adaptive-locality-operator.io",
+    "scope": "Namespaced",
+    "names": {
+      "kind": "AdaptiveLocalityPolicy",
+      "plural": "adaptivelocalitypolicies",
+      "singular": "adaptivelocalitypolicy",
+      "shortNames": [
+        "alp"
+      ]
+    },
+    "versions": [
+      {
+        "name": "v1alpha1",
+        "served": true,
+        "storage": true,
+        "schema": {
+          "openAPIV3Schema": {
+            "type": "object",
+            "properties": {
+              "apiVersion": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "metadata": {
+                "type": "object"
+              },
+              "spec": {
+                "type": "object",
+                "properties": {
+                  "serviceRef": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "x-kubernetes-validations": [
+                      {
+                        "rule": "self == oldSelf",
+                        "message": "Service reference is immutable"
+                      }
+                    ]
+                  },
+                  "scoring": {
+                    "type": "object",
+                    "properties": {
+                      "rttWeight": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "cpuUtilizationWeight": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "remoteZonePenaltyMillis": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  "observations": {
+                    "type": "object",
+                    "properties": {
+                      "maxAge": {
+                        "type": "string",
+                        "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "duration(self) > duration('0s')",
+                            "message": "Must be positive"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "switching": {
+                    "type": "object",
+                    "properties": {
+                      "minimumImprovementMillis": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "cooldown": {
+                        "type": "string",
+                        "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "duration(self) >= duration('0s')",
+                            "message": "Must be nonnegative"
+                          }
+                        ]
+                      },
+                      "localReturnStabilization": {
+                        "type": "string",
+                        "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "duration(self) >= duration('0s')",
+                            "message": "Must be nonnegative"
+                          }
+                        ],
+                        "description": "Local must remain preferred by more than the switch margin at every successful evaluation throughout this window before ordinary contraction. Default 90s; zero disables. Safety transitions bypass this window."
+                      },
+                      "accountMovedLoad": {
+                        "type": "boolean",
+                        "description": "Score candidates as if the traffic already sent to the current remote zone were placed on them: local at CPU / local share, other remote zones with the moved CPU added. Built-in true."
+                      }
+                    }
+                  },
+                  "capacity": {
+                    "type": "object",
+                    "properties": {
+                      "destinationCPUUtilizationLimit": {
+                        "type": "number",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 1,
+                        "description": "Remote zones at or above this aggregate CPU ratio are excluded from scored selection. Omission inherits defaults; built-in value is 0.85. Availability fallback may include overloaded zones."
+                      },
+                      "destinationCPURecoveryLimit": {
+                        "type": "number",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 1,
+                        "description": "A blocked remote zone must fall strictly below this CPU ratio to recover. Omitted: min(0.75, resolved utilization limit). Equal limits disable recovery hysteresis."
+                      },
+                      "localExpansionLimit": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "A source zone that is not expanded stays local while its own aggregate CPU ratio is below this value; while expanded, it takes its traffic back only if the projected local ratio is below it. Built-in 0.75; 0 disables."
+                      },
+                      "spreadOnLocalLoss": {
+                        "type": "boolean",
+                        "description": "When a source zone has no healthy local endpoint, give its traffic to every healthy endpoint (availability fallback) instead of one scored remote zone. Built-in true."
+                      }
+                    },
+                    "x-kubernetes-validations": [
+                      {
+                        "rule": "!has(self.destinationCPURecoveryLimit) || !has(self.destinationCPUUtilizationLimit) || self.destinationCPURecoveryLimit <= self.destinationCPUUtilizationLimit",
+                        "message": "Recovery limit must not exceed utilization limit; inherited values are also checked by the controller."
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "serviceRef"
+                ]
+              },
+              "status": {
+                "type": "object",
+                "properties": {
+                  "observedGeneration": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "lastEvaluationTime": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "sourceZones": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "Local",
+                            "Expanded",
+                            "Regional",
+                            "Global"
+                          ]
+                        },
+                        "destinationZone": {
+                          "type": "string"
+                        },
+                        "fallbackRegion": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "lastTransitionTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "candidates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "destinationZone": {
+                                "type": "string"
+                              },
+                              "meanEWMARTTMillis": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "cpuUtilization": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "score": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "capacityEligible": {
+                                "type": "boolean",
+                                "description": "Whether this scored zone passes the capacity guard, including a retained recovery block. Local endpoints are retained regardless of utilization. Global availability fallback can include zones that fail the guard."
+                              }
+                            },
+                            "required": [
+                              "destinationZone",
+                              "meanEWMARTTMillis",
+                              "cpuUtilization",
+                              "score",
+                              "capacityEligible"
+                            ]
+                          },
+                          "x-kubernetes-list-type": "map",
+                          "x-kubernetes-list-map-keys": [
+                            "destinationZone"
+                          ]
+                        },
+                        "capacityBlocked": {
+                          "type": "boolean",
+                          "description": "This zone is blocked as a remote destination for every source until its CPU falls below the recovery limit. Local endpoints and availability fallback remain allowed."
+                        },
+                        "localReturnSince": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Start of the pending local-return observation window; absent when none is pending."
+                        },
+                        "receivedOverflowAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Last evaluation at which another zone sent overflow to this zone. While set, and until this zone's CPU sample starts after it plus a settling time, the zone does not start expanding: its CPU includes the other zone's traffic. Absent when it receives none."
+                        },
+                        "expansionCPUUtilization": {
+                          "type": "number",
+                          "description": "This zone's aggregate CPU utilization when it expanded from local. Absent when the zone is not expanded or expanded from availability fallback."
+                        },
+                        "expansionDestinationCPUUtilization": {
+                          "type": "number",
+                          "description": "The destination zone's aggregate CPU utilization before this zone moved traffic to it. Measures the move when this zone was at or above the capacity limit, where its own CPU may not show its demand. Set with expansionCPUUtilization."
+                        },
+                        "measuredRemoteShare": {
+                          "type": "number",
+                          "description": "Fraction of this zone's traffic that its expansion moved, measured once after the move settled from this zone's CPU drop, or from the destination's rise when this zone was at or above the capacity limit, and capped at the remote endpoint share when used. The return-to-local projection uses it instead of the endpoint share. Absent until measured and while not expanded."
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "state",
+                        "reason",
+                        "lastTransitionTime"
+                      ]
+                    },
+                    "x-kubernetes-list-type": "map",
+                    "x-kubernetes-list-map-keys": [
+                      "name"
+                    ]
+                  },
+                  "conditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "True",
+                            "False",
+                            "Unknown"
+                          ]
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "observedGeneration": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "lastTransitionTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "status",
+                        "reason",
+                        "message",
+                        "lastTransitionTime"
+                      ]
+                    },
+                    "x-kubernetes-list-type": "map",
+                    "x-kubernetes-list-map-keys": [
+                      "type"
+                    ]
+                  },
+                  "effectiveSettings": {
+                    "type": "object",
+                    "properties": {
+                      "scoring": {
+                        "type": "object",
+                        "properties": {
+                          "rttWeight": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "cpuUtilizationWeight": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "remoteZonePenaltyMillis": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        }
+                      },
+                      "observations": {
+                        "type": "object",
+                        "properties": {
+                          "maxAge": {
+                            "type": "string",
+                            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                            "x-kubernetes-validations": [
+                              {
+                                "rule": "duration(self) > duration('0s')",
+                                "message": "Must be positive"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "switching": {
+                        "type": "object",
+                        "properties": {
+                          "minimumImprovementMillis": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "cooldown": {
+                            "type": "string",
+                            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                            "x-kubernetes-validations": [
+                              {
+                                "rule": "duration(self) >= duration('0s')",
+                                "message": "Must be nonnegative"
+                              }
+                            ]
+                          },
+                          "localReturnStabilization": {
+                            "type": "string",
+                            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                            "x-kubernetes-validations": [
+                              {
+                                "rule": "duration(self) >= duration('0s')",
+                                "message": "Must be nonnegative"
+                              }
+                            ],
+                            "description": "Local must remain preferred by more than the switch margin at every successful evaluation throughout this window before ordinary contraction. Default 90s; zero disables. Safety transitions bypass this window."
+                          },
+                          "accountMovedLoad": {
+                            "type": "boolean",
+                            "description": "Score candidates as if the traffic already sent to the current remote zone were placed on them: local at CPU / local share, other remote zones with the moved CPU added. Built-in true."
+                          }
+                        }
+                      },
+                      "capacity": {
+                        "type": "object",
+                        "properties": {
+                          "destinationCPUUtilizationLimit": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMinimum": true,
+                            "maximum": 1,
+                            "description": "Remote zones at or above this aggregate CPU ratio are excluded from scored selection. Omission inherits defaults; built-in value is 0.85. Availability fallback may include overloaded zones."
+                          },
+                          "destinationCPURecoveryLimit": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMinimum": true,
+                            "maximum": 1,
+                            "description": "A blocked remote zone must fall strictly below this CPU ratio to recover. Omitted: min(0.75, resolved utilization limit). Equal limits disable recovery hysteresis."
+                          },
+                          "localExpansionLimit": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "A source zone that is not expanded stays local while its own aggregate CPU ratio is below this value; while expanded, it takes its traffic back only if the projected local ratio is below it. Built-in 0.75; 0 disables."
+                          },
+                          "spreadOnLocalLoss": {
+                            "type": "boolean",
+                            "description": "When a source zone has no healthy local endpoint, give its traffic to every healthy endpoint (availability fallback) instead of one scored remote zone. Built-in true."
+                          }
+                        },
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "!has(self.destinationCPURecoveryLimit) || !has(self.destinationCPUUtilizationLimit) || self.destinationCPURecoveryLimit <= self.destinationCPUUtilizationLimit",
+                            "message": "Recovery limit must not exceed utilization limit; inherited values are also checked by the controller."
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "spec"
+            ],
+            "x-kubernetes-validations": [
+              {
+                "rule": "self.metadata.name == self.spec.serviceRef.name",
+                "message": "Policy name must equal Service name"
+              }
+            ]
+          }
+        },
+        "subresources": {
+          "status": {}
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "name": "manipulation-check",
+  "description": "Do the factor part's manipulations take effect: one short run each with the Metrics Server period at 30 s, connections closed after 1 s, and Istio limited to one ejected endpoint, checked by analysis/manipulation_check.py. About 15 minutes. Not for analysis.",
+  "repetitions": 1,
+  "rotate_busy_zone": true,
+  "seed": 20261202,
+  "configurations": [
+    "adaptive",
+    "adaptive-p30",
+    "istio-eject34"
+  ],
+  "connection_modes": {
+    "bounded": {
+      "keep_alive": true,
+      "max_connection_age_ms": 5000,
+      "note": "server closes connections older than 5 s, like gRPC MAX_CONNECTION_AGE"
+    },
+    "age-1s": {
+      "keep_alive": true,
+      "max_connection_age_ms": 1000,
+      "note": "server closes connections older than 1 s"
+    }
+  },
+  "matrix": [
+    {
+      "scenarios": [
+        "step"
+      ],
+      "configurations": [
+        "adaptive-p30",
+        "istio-eject34"
+      ],
+      "modes": [
+        "bounded"
+      ]
+    },
+    {
+      "scenarios": [
+        "step"
+      ],
+      "configurations": [
+        "adaptive"
+      ],
+      "modes": [
+        "age-1s"
+      ]
+    }
+  ],
+  "timeout_ms": 2000,
+  "max_in_flight": 4000,
+  "settle_seconds": 10,
+  "lead_seconds": 15,
+  "objectives": {
+    "latency_limit_ms": 100,
+    "latency_percentile": 95,
+    "success": 0.99,
+    "window_seconds": 10,
+    "recovery_windows": 3,
+    "note": "Fixed before running. Every active source zone must meet both objectives; recovery = this many consecutive passing windows."
+  },
+  "scenarios": {
+    "step": {
+      "phases": [
+        {
+          "name": "warmup",
+          "seconds": 20,
+          "measure": false,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "before",
+          "seconds": 40,
+          "measure": true,
+          "load": {
+            "busy": 0.5,
+            "other": 0.5
+          }
+        },
+        {
+          "name": "uneven",
+          "seconds": 90,
+          "measure": true,
+          "load": {
+            "busy": 1.2,
+            "other": 0.15
+          }
+        }
+      ]
+    }
+  }
+}
