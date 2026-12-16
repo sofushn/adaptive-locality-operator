@@ -1,15 +1,48 @@
 # Adaptive locality operator
 
-Code for the master's thesis: a Kubernetes operator that keeps Service traffic
-in its own zone while that zone has capacity, and sends part of it to another
-zone when it does not. It decides from node CPU and measured latency between
-nodes, and applies the decision by writing only the zone hints on the
-EndpointSlices that Kubernetes already maintains. kube-proxy is unmodified.
+Source code for the master's thesis
 
-The folder also contains the test suite that ran the experiments on the UCloud
-clusters.
+> **Adaptive Topology-Aware Routing in Kubernetes**
+> Steering Traffic Across Zones Dynamically with EndpointSlice Hints, CPU Load
+> and Round-Trip Time
+>
+> Sofus Hilfling Nielsen. Master's thesis in Computer Science, Roskilde
+> University, December 2026. Supervisor: Maja Hanne Kirkeby.
 
-## Contents
+The operator is a Kubernetes operator that keeps Service traffic in its own
+zone while that zone has capacity, and sends part of it to another zone when it
+does not. It decides from node CPU and measured latency between nodes, and
+applies the decision by writing only the zone hints on the EndpointSlices that
+Kubernetes already maintains. kube-proxy is unmodified. The thesis calls this
+configuration `adaptive`.
+
+The repository also contains the test harness that ran the thesis's experiment
+on the UCloud clusters, and the analysis that turns its runs into the verdicts
+on hypotheses H1–H35.
+
+## Code map
+
+![Package structure of the operator and the latency probe](docs/packages.png)
+
+*Package structure of the operator and the latency probe, from Chapter 5.4 of
+the thesis. `docs/packages.svg` is the source.*
+
+The operator's entry point, `cmd/main.go`, registers the resource types and
+sets up the controller-runtime manager, the CPU and RTT readers, the reconciler
+and the admission webhook. The reconciler in `internal/controller` gathers the
+inputs to the decision rule and can reuse the last observations for up to 30 s.
+For each worker, `internal/metricsserver` reads CPU usage from Metrics Server.
+The latency probe in `cmd/latency-probe` uses `internal/nodelatency` to measure
+directed HTTP round-trip times between workers and keep an exponentially
+weighted moving average for each peer; the operator reads them from
+`/measurements` on the ready probe pods.
+
+The reconciler passes the time, topology, observations, settings and retained
+state to `internal/policy` as plain Go values. The planner neither reads the
+clock nor accesses the cluster, so its tests can advance time without waiting.
+It returns the hint zones for each endpoint and the next routing state, and the
+reconciler patches the hints, records the decision in the policy's status and
+updates the Prometheus metrics.
 
 | Path | Contents |
 | --- | --- |
@@ -19,10 +52,30 @@ clusters.
 | `internal/controller` | Reconciler, admission webhook, policy status and metrics |
 | `internal/metricsserver`, `internal/nodelatency` | Readers of the two signals, CPU and latency |
 | `internal/localityapi`, `config/crds` | The two custom resources |
-| `config/` | Kubernetes manifests |
-| `cmd/loadgen`, `cmd/testbackend` | Load generator and backend used by the experiments |
-| `experiments/` | Test suite: harness, suites, cluster profiles and analysis |
+| `config/` | Kubernetes manifests for the operator and the probe |
+| `cmd/loadgen`, `cmd/testbackend` | Load generator and backend used by the experiment |
+| `experiments/testbed.py`, `experiments/tb` | The harness: install, calibrate, run, observe |
+| `experiments/tb/profile.py` | The 12 configurations |
+| `experiments/suites` | The scenarios, connection modes and run matrix |
+| `experiments/profiles`, `experiments/ucloud` | The two UCloud clusters and their setup |
+| `experiments/analysis` | Metrics per run, the checks, and the verdicts on H1–H35 |
 | `experiments/HYPOTHESES.md` | The hypotheses and the condition that decides each one |
+| `experiments/tests` | Tests of the harness and the analysis |
+
+### From the thesis to the code
+
+| Thesis | Code |
+| --- | --- |
+| Ch. 5.2 The decision rule; App. A Planner pseudocode | `internal/policy` (`PlanLatencyAdaptive`, `HintZonesForState`) |
+| Ch. 5.3 Enforcement through hints | `internal/controller` (reconciler and EndpointSlice webhook) |
+| Ch. 5.4 Implementation and test strategy; App. A | `cmd/`, `internal/`, the `*_test.go` files, `experiments/tests` |
+| App. A Policy resource and recorded decision | `internal/localityapi`, `config/crds` |
+| App. A Several regions | `internal/policy/region.go` |
+| Ch. 4.2 Experimental design; App. B Experiment definition | `experiments/suites/campaign.json`, `experiments/tb/profile.py` |
+| Ch. 4.3 Testbed and procedure; App. B Procedure parameters | `experiments/tb`, `experiments/profiles`, `experiments/ucloud` |
+| Ch. 4.3 Mechanism and manipulation checks | `experiments/suites/check.json`, `experiments/suites/manipulation-check.json`, `experiments/analysis/check.py`, `experiments/analysis/manipulation_check.py` |
+| Ch. 4.4 Objectives and metrics | `experiments/analysis/analyze.py` |
+| Ch. 4.5 Hypotheses and verdicts; App. C | `experiments/HYPOTHESES.md`, `experiments/analysis/hypotheses.py` |
 
 ## Requirements
 
@@ -173,3 +226,7 @@ and repeats these steps for every round, after both checks have passed. A round
 takes about 26 hours.
 
 The recorded results are not included.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

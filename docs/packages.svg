@@ -1,0 +1,128 @@
+<svg width="1100" height="600" viewBox="0 0 1100 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrOpen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M1,1 L11,6 L1,11" fill="none" stroke="#000" stroke-width="1.2"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#d08a2a"/>
+    </marker>
+    <style>
+      text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #000; }
+      .ctitle { font-size: 15px; font-weight: 700; }
+      .sub { font-size: 12px; fill: #444; }
+      .pname { font-family: Menlo, "Courier New", monospace; font-size: 13px; font-weight: 700; }
+      .type { font-family: Menlo, "Courier New", monospace; font-size: 12.5px; }
+      .desc { font-size: 12px; fill: #444; }
+      .note { font-size: 11.5px; font-style: italic; fill: #444; }
+      .lbl { font-size: 12px; }
+      .legend { font-size: 12.5px; fill: #222; }
+      .cont { fill: #f4f4f4; stroke: #777; stroke-width: 1.1; }
+      .pkg { fill: #fff; stroke: #000; stroke-width: 1.2; }
+      .tabline { fill: none; stroke: #000; stroke-width: 1.2; }
+      .imp { fill: none; stroke: #000; stroke-width: 1.2; }
+      .req { fill: none; stroke: #d08a2a; stroke-width: 1.4; stroke-dasharray: 6 3.5; }
+    </style>
+  </defs>
+  <rect width="1100" height="600" fill="#fff"/>
+
+  <!-- deployed processes -->
+  <rect class="cont" x="20" y="18" width="700" height="526" rx="8"/>
+  <text class="ctitle" x="38" y="44">Operator</text>
+  <text class="sub" x="112" y="44">Deployment, one replica</text>
+  <rect class="cont" x="740" y="18" width="340" height="526" rx="8"/>
+  <text class="ctitle" x="758" y="44">Latency probe</text>
+  <text class="sub" x="868" y="44">DaemonSet, one pod per worker</text>
+
+  <!-- operator packages -->
+  <path class="pkg" d="M230,62 H280 V82 H530 V154 H230 Z"/>
+  <path class="tabline" d="M230,82 H280"/>
+  <text class="pname" x="238" y="77">cmd</text>
+  <text class="type" x="244" y="102">main.go</text>
+  <text class="desc" x="244" y="121">registers types, starts the manager,</text>
+  <text class="desc" x="244" y="137">wires readers, reconciler and webhook</text>
+  <path class="pkg" d="M160,192 H332 V212 H550 V340 H160 Z"/>
+  <path class="tabline" d="M160,212 H332"/>
+  <text class="pname" x="168" y="207">internal/controller</text>
+  <text class="type" x="176" y="236">EndpointSliceReconciler</text>
+  <text class="desc" x="384" y="236">plans and patches hints</text>
+  <text class="type" x="176" y="257">EndpointSlice webhook</text>
+  <text class="desc" x="384" y="257">restores hints on writes</text>
+  <text class="type" x="176" y="278">policy status</text>
+  <text class="desc" x="384" y="278">settings and decisions</text>
+  <text class="type" x="176" y="299">CPU, latency readers</text>
+  <text class="desc" x="384" y="299">reuse samples for 30 s</text>
+  <text class="type" x="176" y="320">metrics</text>
+  <text class="desc" x="384" y="320">Prometheus series</text>
+  <path class="pkg" d="M40,390 H222 V410 H256 V526 H40 Z"/>
+  <path class="tabline" d="M40,410 H222"/>
+  <text class="pname" x="48" y="405">internal/localityapi</text>
+  <text class="type" x="54" y="432">AdaptiveLocalityPolicy</text>
+  <text class="type" x="54" y="453">AdaptiveLocalityConfig</text>
+  <text class="type" x="54" y="474">Settings, PolicyStatus</text>
+  <text class="note" x="54" y="512">schemas in config/crds</text>
+  <path class="pkg" d="M272,390 H408 V410 H482 V526 H272 Z"/>
+  <path class="tabline" d="M272,410 H408"/>
+  <text class="pname" x="280" y="405">internal/policy</text>
+  <text class="type" x="286" y="432">PlanLatencyAdaptive</text>
+  <text class="type" x="286" y="453">HintZonesForState</text>
+  <text class="type" x="286" y="474">RegionsByZone</text>
+  <text class="note" x="286" y="512">standard library only</text>
+  <path class="pkg" d="M498,390 H696 V410 H704 V526 H498 Z"/>
+  <path class="tabline" d="M498,410 H696"/>
+  <text class="pname" x="506" y="405">internal/metricsserver</text>
+  <text class="type" x="512" y="432">Reader.ReadNodeCPU</text>
+  <text class="type" x="512" y="453">CPUObservation</text>
+  <text class="note" x="512" y="512">metrics.k8s.io client</text>
+
+  <!-- latency probe packages -->
+  <path class="pkg" d="M760,62 H928 V82 H1060 V154 H760 Z"/>
+  <path class="tabline" d="M760,82 H928"/>
+  <text class="pname" x="768" y="77">cmd/latency-probe</text>
+  <text class="type" x="774" y="102">main.go</text>
+  <text class="desc" x="774" y="121">finds ready peer probe pods,</text>
+  <text class="desc" x="774" y="137">samples every 5 s, serves :8080</text>
+  <path class="pkg" d="M760,210 H944 V230 H1060 V526 H760 Z"/>
+  <path class="tabline" d="M760,230 H944"/>
+  <text class="pname" x="768" y="225">internal/nodelatency</text>
+  <text class="type" x="774" y="254">HTTPProber</text>
+  <text class="desc" x="892" y="254">GET /probe to peers</text>
+  <text class="type" x="774" y="275">Collector</text>
+  <text class="desc" x="892" y="275">one sampling round</text>
+  <text class="type" x="774" y="296">EWMASmoother</text>
+  <text class="desc" x="892" y="296">30 s half-life</text>
+  <text class="type" x="774" y="317">Store</text>
+  <text class="desc" x="892" y="317">latest snapshot</text>
+  <text class="type" x="774" y="338">Handler</text>
+  <text class="desc" x="892" y="338">GET /measurements</text>
+  <text class="type" x="774" y="359">Snapshot</text>
+  <text class="desc" x="892" y="359">RTT per peer</text>
+  <text class="note" x="774" y="512">standard library only</text>
+
+  <!-- Go imports -->
+  <path class="imp" d="M380,154 V212" marker-end="url(#arrOpen)"/>
+  <path class="imp" d="M230,104 H100 V390" marker-end="url(#arrOpen)"/>
+  <path class="imp" d="M530,104 H580 V390" marker-end="url(#arrOpen)"/>
+  <path class="imp" d="M238,340 V410" marker-end="url(#arrOpen)"/>
+  <path class="imp" d="M352,340 V390" marker-end="url(#arrOpen)"/>
+  <path class="imp" d="M530,340 V390" marker-end="url(#arrOpen)"/>
+  <path class="imp" d="M910,154 V210" marker-end="url(#arrOpen)"/>
+  <path class="imp" d="M550,300 H575 A5,5 0 0 1 585,300 H760" marker-end="url(#arrOpen)"/>
+  <text class="lbl" x="592" y="318">imports Snapshot</text>
+
+  <!-- request at run time -->
+  <path class="req" d="M550,258 H575"/>
+  <path class="req" d="M575,258 A5,5 0 0 1 585,258" style="stroke-dasharray: none"/>
+  <path class="req" d="M585,258 H760" marker-end="url(#arrAmber)"/>
+  <text class="lbl" x="592" y="249">GET /measurements</text>
+
+  <!-- legend -->
+  <path class="imp" d="M20,574 H64" marker-end="url(#arrOpen)"/>
+  <text class="legend" x="74" y="578.5">Go import</text>
+  <path class="req" d="M190,574 H234" marker-end="url(#arrAmber)"/>
+  <text class="legend" x="244" y="578.5">request at run time</text>
+  <rect class="cont" x="410" y="565" width="44" height="18" rx="4"/>
+  <text class="legend" x="464" y="578.5">deployed process</text>
+  <path class="pkg" d="M610,562 H628 V569 H654 V583 H610 Z"/>
+  <path class="tabline" d="M610,569 H628"/>
+  <text class="legend" x="664" y="578.5">Go package with its main types</text>
+</svg>
