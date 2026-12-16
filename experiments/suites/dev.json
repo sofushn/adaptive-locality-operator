@@ -1,6 +1,6 @@
 {
   "name": "dev",
-  "description": "Harness development loop: every scenario of the comparison part in campaign.json (same loads and events, short phases), default routing only, one run each (about 25 minutes). Checks that the harness, analysis, and hypothesis evaluators run end to end; not for analysis. tests/test_harness.py keeps the scenarios in step with campaign.json.",
+  "description": "Harness development loop: twelve scenarios from campaign.json (same loads and events, short phases), default routing only, one run each (about 25 minutes). Checks that the harness, analysis, and hypothesis evaluators run end to end; not for analysis. tests/test_harness.py keeps the scenarios in step with campaign.json.",
   "repetitions": 1,
   "rotate_busy_zone": true,
   "seed": 20260929,

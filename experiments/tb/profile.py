@@ -34,10 +34,9 @@ CONFIGURATIONS = {
     # The operator's decisions applied through xDS: its hints become Istio
     # locality weights (tb/xds.py), so Envoy applies them per request.
     "istio-adaptive": {"service": "exp-istio-adaptive", "annotations": ADAPTIVE_ANNOTATIONS, "adaptive": True, "mesh": "istio", "xds": True},
-    # The factor part (HYPOTHESES.md). The operator and
-    # Service of adaptive with a longer Metrics Server period (the harness sets
-    # it before the run), and Istio with a lower ejection limit: Istio's
-    # default (10 %), one endpoint of three (34 %) and two (67 %).
+    # Configurations varying the Metrics Server period (the harness sets it
+    # before the run) and Istio's ejection limit: Istio's default (10 %), one
+    # endpoint of three (34 %) and two (67 %).
     "adaptive-p30": {"service": "exp-adaptive", "annotations": ADAPTIVE_ANNOTATIONS, "adaptive": True, "metric_resolution_s": 30},
     "adaptive-p60": {"service": "exp-adaptive", "annotations": ADAPTIVE_ANNOTATIONS, "adaptive": True, "metric_resolution_s": 60},
     "istio-eject10": {"service": "exp-istio-eject10", "mesh": "istio", "max_ejection_percent": 10},

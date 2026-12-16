@@ -12,7 +12,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from analysis.analyze import aggregate, byte_matrix, ejection_series, host_speed, network_rate, passes, slice_updates, summarize, throttled_share  # noqa: E402
-from analysis.hypotheses import (AGES, comparison_runs, evaluate_factor, excludes, h2, h4, h12, h13, h18, h22, h23, h24, h25, h26, h27, h28,  # noqa: E402
+from analysis.hypotheses import (AGES, evaluate, evaluate_targeted, excludes, h2, h4, h12, h13, h18, h22, h23, h24, h25, h26, h27, h28,  # noqa: E402
                                  h29, h30, h31, h32, h33, h34, h35, stable_recovery, verdict)
 from tb.clock import summary as clock_summary  # noqa: E402
 from tb.manifests import locality_config  # noqa: E402
@@ -127,20 +127,18 @@ class SuiteFilesTest(unittest.TestCase):
                     self.assertIn(event["action"], self.ACTIONS, f"{path.name}/{name}")
                     self.assertIn(event["at"], phases, f"{path.name}/{name}")
 
-    def test_campaign_has_two_parts_and_h1_to_h21_use_only_the_comparison_part(self):
+    def test_campaign_runs_all_16_scenarios_and_12_configurations_in_160_unique_runs(self):
         suite = json.loads((Path(__file__).resolve().parent.parent / "suites" / "campaign.json").read_text())
         for block in suite["matrix"]:
+            self.assertNotIn("part", block, block["experiment"])
             self.assertLessEqual(set(block["scenarios"]), set(suite["scenarios"]), block["experiment"])
             self.assertLessEqual(set(block["configurations"]), set(suite["configurations"]), block["experiment"])
             self.assertLessEqual(set(block["modes"]), set(suite["connection_modes"]), block["experiment"])
         runs = plan(suite, TOPOLOGY, 1)
         self.assertEqual(len(runs), 160)
+        self.assertEqual(len(suite["scenarios"]), 16)
         self.assertEqual({r.configuration for r in runs}, set(suite["configurations"]))
         self.assertEqual({r.scenario for r in runs}, set(suite["scenarios"]))
-        parts = {part: plan({**suite, "matrix": [b for b in suite["matrix"] if b["part"] == part]}, TOPOLOGY, 1) for part in ("comparison", "factor")}
-        self.assertEqual({part: len(r) for part, r in parts.items()}, {"comparison": 120, "factor": 49})
-        judged = comparison_runs([{"id": r.id, "scenario": r.scenario, "configuration": r.configuration, "mode": r.mode} for r in runs])
-        self.assertEqual({r["id"] for r in judged}, {r.id for r in parts["comparison"]})
 
     def test_configurations_sharing_a_service_get_one_and_each_istio_one_its_ejection_limit(self):
         from tb.manifests import istio, services
@@ -153,17 +151,17 @@ class SuiteFilesTest(unittest.TestCase):
         routed = sorted(o["metadata"]["name"] for o in istio(1500) if o["kind"] == "VirtualService")
         self.assertEqual(routed, ["exp-istio", "exp-istio-adaptive", "exp-istio-eject10", "exp-istio-eject34", "exp-istio-eject67"])
 
-    def test_dev_suite_runs_every_comparison_scenario_with_shorter_phases_only(self):
+    def test_dev_suite_scenarios_match_campaign_with_shorter_phases_only(self):
         suites = Path(__file__).resolve().parent.parent / "suites"
         campaign, dev = (json.loads((suites / name).read_text()) for name in ("campaign.json", "dev.json"))
-        compared = {s for b in campaign["matrix"] if b["part"] == "comparison" for s in b["scenarios"]}
+        self.assertLessEqual(set(dev["scenarios"]), set(campaign["scenarios"]))
 
         def without_seconds(scenarios):
             for scenario in scenarios.values():
                 for phase in scenario["phases"]:
                     phase.pop("seconds")
             return scenarios
-        self.assertEqual(without_seconds(dev["scenarios"]), without_seconds({n: s for n, s in campaign["scenarios"].items() if n in compared}))
+        self.assertEqual(without_seconds(dev["scenarios"]), without_seconds({n: s for n, s in campaign["scenarios"].items() if n in dev["scenarios"]}))
 
 
 class XdsWeightsTest(unittest.TestCase):
@@ -522,12 +520,15 @@ class ScenarioHypothesesTest(unittest.TestCase):
                 (Path(directory) / str(i) / "metrics.json").write_text(json.dumps(run))
             script = Path(__file__).resolve().parent.parent / "analysis" / "hypotheses.py"
             subprocess.run([sys.executable, str(script), directory], check=True, capture_output=True)
-            verdicts = {r["id"]: r["verdict"] for r in json.loads((Path(directory) / "hypotheses.json").read_text())}
+            rows = json.loads((Path(directory) / "hypotheses.json").read_text())
+            verdicts = {r["id"]: r["verdict"] for r in rows}
         self.assertEqual(verdicts["H13"], "supported")
         self.assertEqual(verdicts["H12"], "no data")
+        self.assertEqual(sorted({r["id"] for r in rows}, key=lambda x: int(x[1:])), [f"H{n}" for n in range(1, 36)])
+        self.assertTrue(all("verdict_after_reaction" in r and "verdict_steady_hosts" in r for r in rows))
 
 
-class FactorHypothesesTest(unittest.TestCase):
+class TargetedHypothesesTest(unittest.TestCase):
     """H22-H35 on small runs whose outcome is known. STEP starts step/uneven
     at 100 s and step/after at 340 s."""
     STEP = [("before", 100, True), ("uneven", 240, False), ("after", 300, True)]
@@ -612,9 +613,14 @@ class FactorHypothesesTest(unittest.TestCase):
         self.assertEqual(self.held(h35(fits)), "held in 1/3")
 
     def test_every_hypothesis_is_reported_and_one_without_runs_has_no_data(self):
-        rows = evaluate_factor([])
+        rows = evaluate_targeted([])
         self.assertEqual(sorted({r["id"] for r in rows}), [f"H{n}" for n in range(22, 36)])
         self.assertEqual({r["verdict"] for r in rows}, {"no data"})
+        # Extra connection-age modes (age-1s/20s/60s) do not create bogus H1-H21 rows.
+        aged = [self.run_of("failure", "adaptive", [("before", 60, True), ("outage", 60, True), ("restored", 60, True)],
+                            mode=m, dynamics={"outage": {"slo_recovery_s": 20}}) for m in ("bounded", "age-1s", "age-60s")]
+        h1_modes = [r["mode"] for r in evaluate(aged, ["adaptive"]) if r["id"] == "H1"]
+        self.assertEqual(h1_modes, ["bounded"])
 
     def test_ejections_are_the_changes_the_callers_sidecar_sees(self):
         def poll(t, flags):

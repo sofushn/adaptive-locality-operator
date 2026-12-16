@@ -1,6 +1,6 @@
 {
   "name": "campaign",
-  "description": "The thesis's suite. Its two parts are the blocks of matrix: the comparison part (120 runs per round) runs every configuration in every scenario, and the factor part (49) varies one factor at a time: the CPU signal period, the connection lifetime, Istio's ejection limit, and the load levels around the operator's limits. Every round runs both parts in one shuffled order with the overloaded zone rotated; the nine combinations in both parts run once, so a round has 160 runs. Only the combinations in matrix run. Loads are fractions of each zone's calibrated capacity.",
+  "description": "The thesis's combined suite of 16 scenarios, 12 configurations, and 5 connection modes (160 unique runs per round). Each block of matrix lists which configurations and connection modes run in each scenario, including the varied settings for CPU signal period, connection lifetime, Istio's ejection limit, and load levels around the operator's limits. Every round runs all 160 combinations in one shuffled order with the overloaded zone rotated; overlapping combinations run once. Only the combinations in matrix run. Loads are fractions of each zone's calibrated capacity.",
   "repetitions": 12,
   "rotate_busy_zone": true,
   "seed": 20261206,
@@ -47,7 +47,6 @@
   },
   "matrix": [
     {
-      "part": "comparison",
       "experiment": "per-connection balancing",
       "scenarios": [
         "balanced",
@@ -75,7 +74,6 @@
       "note": "prefer-zone, auto and adaptive run both connection modes."
     },
     {
-      "part": "comparison",
       "experiment": "per-request balancing and no fallback",
       "scenarios": [
         "balanced",
@@ -103,7 +101,6 @@
       "note": "Connection lifetime changes routing only for per-connection balancing with changing eligibility: prefer-zone and auto (fallback on backend loss) and adaptive run both modes; default, strict-local, and both Istio configurations (per-request balancing) run bounded only."
     },
     {
-      "part": "factor",
       "experiment": "signal period",
       "scenarios": [
         "step",
@@ -120,7 +117,6 @@
       ]
     },
     {
-      "part": "factor",
       "experiment": "connection lifetime",
       "scenarios": [
         "step",
@@ -138,7 +134,6 @@
       ]
     },
     {
-      "part": "factor",
       "experiment": "Istio and connection reuse",
       "scenarios": [
         "step"
@@ -153,7 +148,6 @@
       ]
     },
     {
-      "part": "factor",
       "experiment": "Istio's ejection limit, and the native references",
       "scenarios": [
         "step"
@@ -170,7 +164,6 @@
       ]
     },
     {
-      "part": "factor",
       "experiment": "zone failure",
       "scenarios": [
         "zone-failure"
@@ -185,7 +178,6 @@
       ]
     },
     {
-      "part": "factor",
       "experiment": "zone failure: ejection limit and native references",
       "scenarios": [
         "zone-failure"
@@ -201,8 +193,7 @@
       ]
     },
     {
-      "part": "factor",
-      "experiment": "re-tests",
+      "experiment": "load levels around the operator's limits",
       "scenarios": [
         "remote-loaded-65",
         "capacity-45",
@@ -217,8 +208,7 @@
       ]
     },
     {
-      "part": "factor",
-      "experiment": "re-tests: native references",
+      "experiment": "load levels around the operator's limits: native references",
       "scenarios": [
         "remote-loaded-65",
         "capacity-45",

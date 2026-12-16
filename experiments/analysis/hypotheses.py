@@ -25,23 +25,17 @@ def load(suite_dir: Path) -> list[dict]:
     return [json.loads((p / "metrics.json").read_text()) for p in sorted(suite_dir.iterdir()) if (p / "metrics.json").exists()]
 
 
-def comparison_runs(runs):
-    """The runs of the comparison part, which H1-H21 are judged on: the
-    factor part of suites/campaign.json adds connection modes and scenarios
-    that those conditions do not cover."""
-    suite = json.loads((Path(__file__).resolve().parent.parent / "suites" / "campaign.json").read_text())
-    blocks = [b for b in suite["matrix"] if b["part"] == "comparison"]
-    return [r for r in runs if any(r["scenario"] in b["scenarios"] and r["configuration"] in b["configurations"] and r["mode"] in b["modes"]
-                                   for b in blocks)]
-
-
 def select(runs, scenario, configuration, mode):
-    """Runs of one configuration; configurations measured in one mode only
-    (default, strict-local, istio) are compared in that mode."""
+    """Runs of one configuration; configurations measured in bounded mode only
+    (default, strict-local, istio in single-mode scenarios) are compared in
+    that mode."""
     chosen = [r for r in runs if (r["scenario"], r["configuration"]) == (scenario, configuration)]
-    if {r["mode"] for r in chosen} - {mode}:
-        chosen = [r for r in chosen if r["mode"] == mode] or chosen
-    return sorted(chosen, key=lambda r: r["repetition"])
+    exact = [r for r in chosen if r["mode"] == mode]
+    if exact:
+        return sorted(exact, key=lambda r: r["repetition"])
+    if len({r["mode"] for r in chosen}) == 1 and chosen[0]["mode"] == "bounded":
+        return sorted(chosen, key=lambda r: r["repetition"])
+    return []
 
 
 def recovery_or_phase(run, name):
@@ -361,8 +355,8 @@ def h21(runs, variant="adaptive"):
         f"mean CPU cores per round: operator + probes {[num(native[n], 3) for n in shared]} vs istiod + sidecars {[num(mesh[n], 3) for n in shared]}"))
 
 
-# The factor part (H22-H35). Its conditions name their configurations and
-# connection modes, so a run is never replaced by one in another mode.
+# Hypotheses H22-H35 name their configurations and connection modes explicitly,
+# so a run is never replaced by one in another mode.
 MODES = ("bounded", "reuse")
 AGES = {"age-1s": 1, "bounded": 5, "age-20s": 20, "age-60s": 60}
 WINDOW_S = 10  # objectives.window_seconds in the suite
@@ -542,25 +536,25 @@ def h35(runs):
 
 # (id, title, function, configurations, modes); modes is a label when the
 # function names the modes itself.
-FACTOR = [("H22", "First expansion later with a longer signal period", h22, "adaptive, -p30, -p60", MODES),
-          ("H23", "Recovery within 20 s of the first expansion", h23, "adaptive, -p30, -p60", ("bounded",)),
-          ("H24", "A 60 s signal period delays the first expansion on ramp", h24, "adaptive, -p60", MODES),
-          ("H25", "Traffic follows a hint change within one connection lifetime", h25, "adaptive", "ages"),
-          ("H26", "Traffic comes home within one connection lifetime, and not with reuse", h26, "adaptive", "ages"),
-          ("H27", "Stable recovery before Istio", h27, "adaptive vs istio", MODES),
-          ("H28", "Istio's default ejection limit ejects none of three endpoints", h28, "istio-eject10", "bounded"),
-          ("H29", "Neither a 34 % nor a 67 % ejection limit passes the zone loss", h29, "istio-eject34, -eject67", "bounded"),
-          ("H30", "Per-request routing returns within 15 s of the return decision", h30, "istio-adaptive", MODES),
-          ("H31", "Similar stable recovery through both data planes", h31, "istio-adaptive vs adaptive", MODES),
-          ("H32", "Avoids a loaded zone below its own expansion limit", h32, "adaptive", MODES),
-          ("H33", "Returns to locality within 150 s in a longer phase", h33, "adaptive", MODES),
-          ("H34", "Does not move load projected not to fit", h34, "adaptive", MODES),
-          ("H35", "Expands and restores the objectives when the projection fits", h35, "adaptive", "bounded")]
+TARGETED = [("H22", "First expansion later with a longer signal period", h22, "adaptive, -p30, -p60", MODES),
+            ("H23", "Recovery within 20 s of the first expansion", h23, "adaptive, -p30, -p60", ("bounded",)),
+            ("H24", "A 60 s signal period delays the first expansion on ramp", h24, "adaptive, -p60", MODES),
+            ("H25", "Traffic follows a hint change within one connection lifetime", h25, "adaptive", "ages"),
+            ("H26", "Traffic comes home within one connection lifetime, and not with reuse", h26, "adaptive", "ages"),
+            ("H27", "Stable recovery before Istio", h27, "adaptive vs istio", MODES),
+            ("H28", "Istio's default ejection limit ejects none of three endpoints", h28, "istio-eject10", "bounded"),
+            ("H29", "Neither a 34 % nor a 67 % ejection limit passes the zone loss", h29, "istio-eject34, -eject67", "bounded"),
+            ("H30", "Per-request routing returns within 15 s of the return decision", h30, "istio-adaptive", MODES),
+            ("H31", "Similar stable recovery through both data planes", h31, "istio-adaptive vs adaptive", MODES),
+            ("H32", "Avoids a loaded zone below its own expansion limit", h32, "adaptive", MODES),
+            ("H33", "Returns to locality within 150 s in a longer phase", h33, "adaptive", MODES),
+            ("H34", "Does not move load projected not to fit", h34, "adaptive", MODES),
+            ("H35", "Expands and restores the objectives when the projection fits", h35, "adaptive", "bounded")]
 
 
-def evaluate_factor(runs: list[dict]) -> list[dict]:
+def evaluate_targeted(runs: list[dict]) -> list[dict]:
     results = []
-    for identifier, title, function, variant, modes in FACTOR:
+    for identifier, title, function, variant, modes in TARGETED:
         for mode in modes if isinstance(modes, tuple) else (modes,):
             outcome, evidence = function(runs, mode) if isinstance(modes, tuple) else function(runs)
             results.append({"id": identifier, "title": title, "variant": variant, "mode": mode, "verdict": outcome, "evidence": evidence})
@@ -597,7 +591,8 @@ def evaluate(runs: list[dict], variants: list[str]) -> list[dict]:
         results.append({"id": identifier, "title": title, "variant": variant, "mode": mode, "verdict": outcome, "evidence": evidence})
 
     def modes_of(configuration):
-        return sorted({r["mode"] for r in runs if r["configuration"] == configuration})
+        found = {r["mode"] for r in runs if r["configuration"] == configuration}
+        return [m for m in MODES if m in found]
 
     for variant in variants:
         for identifier, title, function in PER_MODE:
@@ -611,6 +606,7 @@ def evaluate(runs: list[dict], variants: list[str]) -> list[dict]:
     for mode in modes_of("adaptive"):
         add("H9", "Per-request actuation recovers at least as fast as per-connection", h9(runs, mode), mode, "istio-adaptive vs adaptive")
     add("H8", "The same decisions give the same split through xDS", h8(runs), "bounded", "istio-adaptive vs adaptive")
+    results += evaluate_targeted(runs)
     results.sort(key=lambda r: (int(r["id"][1:]), r["variant"], r["mode"]))
     return results
 
@@ -637,8 +633,6 @@ def main():
     # runs recorded before the check have no verdict on it.
     faulty = sorted(r["id"] for r in runs if r.get("clock_ok") is False)
     runs = [r for r in runs if r.get("clock_ok") is not False]
-    factor = evaluate_factor(runs)
-    runs = comparison_runs(runs)
     out = Path(args.out or args.suite_dirs[0])
     variants = args.variant or [v for v in ("adaptive", "istio-adaptive") if any(r["configuration"] == v for r in runs)]
     results = evaluate(runs, variants)
@@ -657,10 +651,7 @@ def main():
     for r in results:
         r["verdict_after_reaction"] = later[(r["id"], r["variant"], r["mode"])]
         r["verdict_steady_hosts"] = steady.get((r["id"], r["variant"], r["mode"]))
-    # H22-H35 have no supplementary verdicts (HYPOTHESES.md, "Verdict rule").
-    results += [{**r, "verdict_after_reaction": None, "verdict_steady_hosts": None} for r in factor]
     lines = [f"Runs excluded for a clock rate fault: {len(faulty)}" + (f" {faulty}" if faulty else ""),
-             "The host speeds below are those of the comparison part, the runs H1-H21 are judged on.",
              f"Runs with a host speed outside the tolerance, left out only of the steady-hosts verdict: {len(drifted)}"
              + (f" {drifted}" if drifted else ""),
              f"Runs without a host-speed measurement, also left out of it: {len(unmeasured)}" + (f" {unmeasured}" if unmeasured else ""),

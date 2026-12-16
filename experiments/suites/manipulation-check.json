@@ -1,6 +1,6 @@
 {
   "name": "manipulation-check",
-  "description": "Do the factor part's manipulations take effect: one short run each with the Metrics Server period at 30 s, connections closed after 1 s, and Istio limited to one ejected endpoint, checked by analysis/manipulation_check.py. About 15 minutes. Not for analysis.",
+  "description": "Do the varied settings take effect: one short run each with the Metrics Server period at 30 s, connections closed after 1 s, and Istio limited to one ejected endpoint, checked by analysis/manipulation_check.py. About 15 minutes. Not for analysis.",
   "repetitions": 1,
   "rotate_busy_zone": true,
   "seed": 20261202,

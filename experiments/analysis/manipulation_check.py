@@ -1,4 +1,4 @@
-"""Check that the factor part's manipulations take effect, from the runs
+"""Check that the varied settings take effect, from the runs
 of suites/manipulation-check.json: the Metrics Server period is the one set,
 connections live as long as their mode says, and Envoy's ejections are
 recorded and stay within the limit. Like check.py it catches a broken setup,

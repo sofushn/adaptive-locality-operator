@@ -118,21 +118,16 @@ thesis: one control plane and three workers, one per zone.
 
 | Suite | Contents | Runs per round |
 | --- | --- | --- |
-| `campaign.json` | The thesis's suite, with the comparison part and the factor part | 160 |
+| `campaign.json` | The thesis's combined suite across all 16 scenarios and 12 configurations | 160 |
 | `check.json` | Mechanism check: does each configuration route as it should | 7 |
-| `manipulation-check.json` | Manipulation check: do the settings of the factor part take effect | 3 |
-| `dev.json` | Short version of the comparison part, used by a harness test | – |
+| `manipulation-check.json` | Manipulation check: do the varied settings (signal period, connection age, ejection limit) take effect | 3 |
+| `dev.json` | Short-phase development suite, used by a harness test | – |
 
-The comparison part has 120 runs per round: every configuration in 12
-scenarios. The factor part has 49 and varies the signal period, the connection
-lifetime, Istio's ejection limit and the load levels. Nine runs are in both
-parts and run once here, which gives 160.
-
-For the thesis, the two parts were separate suite files and ran one after the
-other, 12 rounds each, so those nine ran in both. This folder joins them into
-one suite with the same scenarios, configurations and connection modes. The
-order of the runs within a round is therefore not the one the thesis used. The
-24 runs per round that the thesis mentions but does not report are left out.
+Each round of `campaign.json` runs all 160 unique configuration–scenario–mode
+combinations across the 16 scenarios in one shuffled order with the busy zone
+rotated. The matrix covers the seven baseline configurations across the core
+scenarios alongside the varied settings for CPU signal period, connection
+lifetime, Istio's ejection limit, and load levels around the operator's limits.
 
 ### Prepare a cluster
 

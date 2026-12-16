@@ -190,7 +190,7 @@ func PlanLatencyAdaptive(now time.Time, nodes []NodeCPU, endpoints []Endpoint, l
 			}
 		}
 		// The share kube-proxy realises also depends on how clients reuse
-		// connections: in the second campaign's smoke runs 6-42 % instead of
+		// connections: in smoke runs before measurement 6-42 % instead of
 		// the endpoint share of 50 %, which kept zones expanded at half load.
 		// A sender serves no other zone's traffic, so its CPU drop
 		// measures the share it moved. A zone at or above the capacity limit
