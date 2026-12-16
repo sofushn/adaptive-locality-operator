@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	api "github.com/sofushn/compsci-master-thesis/internal/localityapi"
-	"github.com/sofushn/compsci-master-thesis/internal/policy"
+	api "github.com/sofushn/adaptive-locality-operator/internal/localityapi"
+	"github.com/sofushn/adaptive-locality-operator/internal/policy"
 	corev1 "k8s.io/api/core/v1"
 	discoveryv1 "k8s.io/api/discovery/v1"
 	"k8s.io/apimachinery/pkg/api/equality"

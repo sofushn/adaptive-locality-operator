@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus/testutil"
-	api "github.com/sofushn/compsci-master-thesis/internal/localityapi"
-	"github.com/sofushn/compsci-master-thesis/internal/metricsserver"
-	"github.com/sofushn/compsci-master-thesis/internal/policy"
+	api "github.com/sofushn/adaptive-locality-operator/internal/localityapi"
+	"github.com/sofushn/adaptive-locality-operator/internal/metricsserver"
+	"github.com/sofushn/adaptive-locality-operator/internal/policy"
 	admissionv1 "k8s.io/api/admission/v1"
 	authenticationv1 "k8s.io/api/authentication/v1"
 	corev1 "k8s.io/api/core/v1"

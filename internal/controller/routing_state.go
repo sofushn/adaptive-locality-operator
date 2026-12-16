@@ -3,7 +3,7 @@ package controller
 import (
 	"sync"
 
-	"github.com/sofushn/compsci-master-thesis/internal/policy"
+	"github.com/sofushn/adaptive-locality-operator/internal/policy"
 	"k8s.io/apimachinery/pkg/types"
 )
 

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sofushn/compsci-master-thesis/internal/metricsserver"
+	"github.com/sofushn/adaptive-locality-operator/internal/metricsserver"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 )
 

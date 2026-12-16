@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/sofushn/compsci-master-thesis/internal/nodelatency"
+	"github.com/sofushn/adaptive-locality-operator/internal/nodelatency"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"

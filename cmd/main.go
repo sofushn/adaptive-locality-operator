@@ -6,9 +6,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/sofushn/compsci-master-thesis/internal/controller"
-	"github.com/sofushn/compsci-master-thesis/internal/localityapi"
-	"github.com/sofushn/compsci-master-thesis/internal/metricsserver"
+	"github.com/sofushn/adaptive-locality-operator/internal/controller"
+	"github.com/sofushn/adaptive-locality-operator/internal/localityapi"
+	"github.com/sofushn/adaptive-locality-operator/internal/metricsserver"
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"

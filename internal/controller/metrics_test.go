@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus/testutil"
-	"github.com/sofushn/compsci-master-thesis/internal/policy"
+	"github.com/sofushn/adaptive-locality-operator/internal/policy"
 	"k8s.io/apimachinery/pkg/types"
 )
 

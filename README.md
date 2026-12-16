@@ -1,5 +1,7 @@
 # Adaptive locality operator
 
+[![test](https://github.com/sofushn/adaptive-locality-operator/actions/workflows/test.yml/badge.svg)](https://github.com/sofushn/adaptive-locality-operator/actions/workflows/test.yml)
+
 Source code for the master's thesis
 
 > **Adaptive Topology-Aware Routing in Kubernetes**

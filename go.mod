@@ -1,4 +1,4 @@
-module github.com/sofushn/compsci-master-thesis
+module github.com/sofushn/adaptive-locality-operator
 
 go 1.26.0
 

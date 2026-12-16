@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sofushn/compsci-master-thesis/internal/metricsserver"
+	"github.com/sofushn/adaptive-locality-operator/internal/metricsserver"
 )
 
 type flakyCPUReader struct {

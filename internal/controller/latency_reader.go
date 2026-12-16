@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sofushn/compsci-master-thesis/internal/nodelatency"
-	"github.com/sofushn/compsci-master-thesis/internal/policy"
+	"github.com/sofushn/adaptive-locality-operator/internal/nodelatency"
+	"github.com/sofushn/adaptive-locality-operator/internal/policy"
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
